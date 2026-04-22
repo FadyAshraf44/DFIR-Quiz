@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Digital Forensics Quiz</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #0d0f14;
+    --surface: #13161e;
+    --surface2: #1a1e29;
+    --border: #252a38;
+    --accent: #4f8eff;
+    --accent2: #7c5cfc;
+    --success: #22d07a;
+    --danger: #ff4e6a;
+    --text: #e8ecf5;
+    --text-muted: #6b7590;
+    --text-dim: #3d4460;
+    --gold: #f5c842;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: -40%;
+    left: -20%;
+    width: 70vw;
+    height: 70vw;
+    background: radial-gradient(circle, rgba(79,142,255,0.07) 0%, transparent 65%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -30%;
+    right: -10%;
+    width: 50vw;
+    height: 50vw;
+    background: radial-gradient(circle, rgba(124,92,252,0.07) 0%, transparent 65%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── WRAPPER ─────────────────────────────────── */
+  #app {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 780px;
+  }
+
+  /* ── START SCREEN ────────────────────────────── */
+  #start-screen {
+    text-align: center;
+    animation: fadeUp .6s ease both;
+  }
+  .start-badge {
+    display: inline-block;
+    background: linear-gradient(135deg, rgba(79,142,255,.15), rgba(124,92,252,.15));
+    border: 1px solid rgba(79,142,255,.3);
+    border-radius: 100px;
+    padding: 6px 18px;
+    font-size: .75rem;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 28px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+  }
+  .start-title {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 800;
+    line-height: 1.1;
+    background: linear-gradient(135deg, #e8ecf5 30%, #4f8eff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 16px;
+  }
+  .start-sub {
+    color: var(--text-muted);
+    font-size: 1rem;
+    max-width: 480px;
+    margin: 0 auto 36px;
+    line-height: 1.7;
+  }
+  .stats-row {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 40px;
+  }
+  .stat-pill {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 24px;
+    min-width: 130px;
+  }
+  .stat-pill .num {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: var(--accent);
+  }
+  .stat-pill .lbl {
+    font-size: .78rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  /* ── QUIZ SCREEN ─────────────────────────────── */
+  #quiz-screen { animation: fadeUp .5s ease both; }
+
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .q-counter {
+    font-family: 'Syne', sans-serif;
+    font-size: .8rem;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .q-counter span { color: var(--accent); }
+  .score-badge {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 5px 14px;
+    font-size: .8rem;
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+  .score-badge b { color: var(--success); }
+
+  /* Progress bar */
+  .progress-track {
+    background: var(--surface2);
+    border-radius: 100px;
+    height: 5px;
+    overflow: hidden;
+    margin-bottom: 28px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 100px;
+    transition: width .5s cubic-bezier(.4,0,.2,1);
+  }
+
+  /* Card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: clamp(24px, 5vw, 40px);
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    opacity: .6;
+  }
+  .q-number-large {
+    font-family: 'Syne', sans-serif;
+    font-size: .7rem;
+    font-weight: 700;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+  .q-text {
+    font-size: clamp(.95rem, 2.2vw, 1.1rem);
+    font-weight: 500;
+    line-height: 1.65;
+    color: var(--text);
+    margin-bottom: 28px;
+  }
+
+  /* Options */
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .option {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: 13px;
+    padding: 14px 18px;
+    cursor: pointer;
+    transition: border-color .18s, background .18s, transform .15s;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .option:hover:not(.disabled) {
+    border-color: rgba(79,142,255,.5);
+    background: rgba(79,142,255,.06);
+    transform: translateX(4px);
+  }
+  .option.disabled { cursor: default; }
+
+  .opt-label {
+    min-width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    border: 1.5px solid var(--border);
+    font-family: 'Syne', sans-serif;
+    font-size: .78rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    transition: border-color .18s, background .18s, color .18s;
+    flex-shrink: 0;
+  }
+  .opt-text {
+    font-size: .93rem;
+    line-height: 1.5;
+    color: var(--text);
+    flex: 1;
+  }
+  .opt-icon {
+    margin-left: auto;
+    opacity: 0;
+    transition: opacity .2s;
+    flex-shrink: 0;
+  }
+
+  /* Selected */
+  .option.selected {
+    border-color: var(--accent);
+    background: rgba(79,142,255,.1);
+  }
+  .option.selected .opt-label {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: #fff;
+  }
+
+  /* Correct */
+  .option.correct {
+    border-color: var(--success);
+    background: rgba(34,208,122,.1);
+    transform: none;
+  }
+  .option.correct .opt-label {
+    border-color: var(--success);
+    background: var(--success);
+    color: #0d0f14;
+  }
+  .option.correct .opt-icon { opacity: 1; color: var(--success); }
+
+  /* Wrong */
+  .option.wrong {
+    border-color: var(--danger);
+    background: rgba(255,78,106,.08);
+    transform: none;
+    animation: shake .4s ease;
+  }
+  .option.wrong .opt-label {
+    border-color: var(--danger);
+    background: var(--danger);
+    color: #fff;
+  }
+  .option.wrong .opt-icon { opacity: 1; color: var(--danger); }
+
+  /* Explanation */
+  .explanation {
+    margin-top: 18px;
+    border-radius: 13px;
+    padding: 16px 18px;
+    font-size: .88rem;
+    line-height: 1.65;
+    display: none;
+    animation: fadeDown .35s ease both;
+  }
+  .explanation.correct-exp {
+    background: rgba(34,208,122,.08);
+    border: 1px solid rgba(34,208,122,.25);
+    color: #a8f2cf;
+  }
+  .explanation.wrong-exp {
+    background: rgba(255,78,106,.07);
+    border: 1px solid rgba(255,78,106,.22);
+    color: #ffb3be;
+  }
+  .explanation .exp-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Syne', sans-serif;
+    font-size: .73rem;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    opacity: .8;
+  }
+
+  /* Nav buttons */
+  .nav-row {
+    display: flex;
+    gap: 12px;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: none;
+    border-radius: 12px;
+    padding: 13px 26px;
+    font-family: 'Syne', sans-serif;
+    font-size: .88rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform .15s, opacity .15s, box-shadow .15s;
+    letter-spacing: .04em;
+  }
+  .btn:active { transform: scale(.96); }
+  .btn-ghost {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    color: var(--text-muted);
+  }
+  .btn-ghost:hover { border-color: rgba(79,142,255,.4); color: var(--text); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+    box-shadow: 0 4px 24px rgba(79,142,255,.3);
+  }
+  .btn-primary:hover { box-shadow: 0 6px 32px rgba(79,142,255,.45); transform: translateY(-1px); }
+  .btn:disabled { opacity: .35; cursor: not-allowed; pointer-events: none; }
+  .btn-start {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+    padding: 16px 40px;
+    font-size: 1rem;
+    border-radius: 14px;
+    box-shadow: 0 8px 32px rgba(79,142,255,.35);
+  }
+  .btn-start:hover { box-shadow: 0 12px 40px rgba(79,142,255,.5); transform: translateY(-2px); }
+
+  /* ── END SCREEN ──────────────────────────────── */
+  #end-screen {
+    text-align: center;
+    animation: fadeUp .6s ease both;
+  }
+  .end-circle {
+    width: 130px;
+    height: 130px;
+    border-radius: 50%;
+    background: conic-gradient(var(--accent) calc(var(--pct) * 3.6deg), var(--surface2) 0deg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 28px;
+    position: relative;
+  }
+  .end-circle::before {
+    content: '';
+    position: absolute;
+    inset: 8px;
+    border-radius: 50%;
+    background: var(--bg);
+  }
+  .end-circle-inner {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+  }
+  .end-pct {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.9rem;
+    font-weight: 800;
+    color: var(--accent);
+    display: block;
+    line-height: 1;
+  }
+  .end-pct-lbl { font-size: .7rem; color: var(--text-muted); }
+  .end-title {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(1.6rem, 4vw, 2.4rem);
+    font-weight: 800;
+    margin-bottom: 10px;
+    background: linear-gradient(135deg, #e8ecf5, var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .end-sub { color: var(--text-muted); margin-bottom: 32px; font-size: .95rem; }
+  .result-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 36px;
+  }
+  .res-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 10px;
+  }
+  .res-card .rc-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.8rem;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .res-card .rc-lbl { font-size: .75rem; color: var(--text-muted); }
+  .res-card.total .rc-num { color: var(--text); }
+  .res-card.correct-card .rc-num { color: var(--success); }
+  .res-card.wrong-card .rc-num { color: var(--danger); }
+  .end-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+  /* ── ANIMATIONS ──────────────────────────────── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20%     { transform: translateX(-6px); }
+    40%     { transform: translateX(6px); }
+    60%     { transform: translateX(-4px); }
+    80%     { transform: translateX(4px); }
+  }
+  @keyframes popIn {
+    0%   { transform: scale(.85); opacity: 0; }
+    70%  { transform: scale(1.05); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  .hidden { display: none !important; }
+
+  /* Mobile tweaks */
+  @media (max-width: 500px) {
+    .result-grid { grid-template-columns: repeat(3, 1fr); }
+    .card { padding: 20px; }
+    .btn { padding: 12px 18px; font-size: .82rem; }
+    .nav-row { gap: 8px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- START SCREEN -->
+  <div id="start-screen">
+    <div class="start-badge">🔍 Computer Forensics</div>
+    <div class="start-title">Digital Forensics<br>Mastery Quiz</div>
+    <p class="start-sub">Test your knowledge across acquisition methods, file systems, Windows internals, and investigative procedures.</p>
+    <div class="stats-row">
+      <div class="stat-pill"><div class="num">100</div><div class="lbl">Questions</div></div>
+      <div class="stat-pill"><div class="num">4</div><div class="lbl">Parts</div></div>
+      <div class="stat-pill"><div class="num">∞</div><div class="lbl">Attempts</div></div>
+    </div>
+    <button class="btn btn-start" onclick="startQuiz()">Begin Quiz →</button>
+    <div id="resume-notice" style="margin-top:14px;font-size:.82rem;color:var(--text-muted);display:none;">
+      ↩ Previous progress detected — resuming where you left off.
+    </div>
+  </div>
+
+  <!-- QUIZ SCREEN -->
+  <div id="quiz-screen" class="hidden">
+    <div class="top-bar">
+      <div class="q-counter">Question <span id="q-current">1</span> of <span id="q-total">100</span></div>
+      <div class="score-badge">Score: <b id="live-score">0</b></div>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+
+    <div class="card">
+      <div class="q-number-large" id="q-num-label">Q 01</div>
+      <div class="q-text" id="q-text"></div>
+      <div class="options" id="options-list"></div>
+      <div class="explanation" id="explanation-box">
+        <div class="exp-header" id="exp-header"></div>
+        <span id="exp-text"></span>
+      </div>
+    </div>
+
+    <div class="nav-row">
+      <button class="btn btn-ghost" id="btn-prev" onclick="navigate(-1)">← Prev</button>
+      <button class="btn btn-primary" id="btn-next" onclick="navigate(1)">Next →</button>
+    </div>
+  </div>
+
+  <!-- END SCREEN -->
+  <div id="end-screen" class="hidden">
+    <div class="end-circle" id="end-circle">
+      <div class="end-circle-inner">
+        <span class="end-pct" id="end-pct">0%</span>
+        <span class="end-pct-lbl">score</span>
+      </div>
+    </div>
+    <div class="end-title" id="end-title">Quiz Complete!</div>
+    <p class="end-sub" id="end-sub"></p>
+    <div class="result-grid">
+      <div class="res-card total"><div class="rc-num" id="rc-total">100</div><div class="rc-lbl">Total</div></div>
+      <div class="res-card correct-card"><div class="rc-num" id="rc-correct">0</div><div class="rc-lbl">Correct</div></div>
+      <div class="res-card wrong-card"><div class="rc-num" id="rc-wrong">0</div><div class="rc-lbl">Incorrect</div></div>
+    </div>
+    <div class="end-btns">
+      <button class="btn btn-ghost" onclick="reviewQuiz()">📋 Review Answers</button>
+      <button class="btn btn-primary" onclick="restartQuiz()">🔄 Restart Quiz</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+//  QUESTIONS DATA
+// ══════════════════════════════════════════════════════════
+const questions = [
+  { question: "Proprietary formats are:", options: ["Open-source", "Tool-specific", "Universal", "Free only"], correctAnswer: 1, explanation: "Proprietary formats are tool-specific (e.g., EnCase .E01)." },
+  { question: "AFF stands for:", options: ["Advanced File Format", "Advanced Forensics Format", "Application File Format", "Archive File Format"], correctAnswer: 1, explanation: "AFF stands for Advanced Forensics Format." },
+  { question: "AFF is:", options: ["Closed-source", "Open-source", "Hardware", "Virus"], correctAnswer: 1, explanation: "AFF is open-source." },
+  { question: "Disk-to-image method:", options: ["Deletes data", "Copies entire disk", "Encrypts files", "Compresses data"], correctAnswer: 1, explanation: "Disk-to-image copies the entire disk bit-for-bit." },
+  { question: "Disk-to-disk is used when:", options: ["Image not possible", "Data small", "Disk empty", "System off"], correctAnswer: 0, explanation: "Disk-to-disk is used when a disk-to-image copy is not possible." },
+  { question: "Logical acquisition captures:", options: ["Entire disk", "Specific files", "Hardware", "BIOS"], correctAnswer: 1, explanation: "Logical acquisition captures only specific files/folders visible to the OS." },
+  { question: "Sparse acquisition collects:", options: ["Full data", "Deleted fragments", "OS files", "Drivers"], correctAnswer: 1, explanation: "Sparse acquisition collects fragments of unallocated (deleted) data." },
+  { question: "Large disks may use:", options: ["Logical acquisition", "Full physical image", "BIOS backup", "Encryption"], correctAnswer: 0, explanation: "Large disks (e.g., RAID arrays) may require logical acquisition to capture only relevant data." },
+  { question: "Write-blockers are needed to:", options: ["Speed up system", "Protect data", "Encrypt files", "Delete logs"], correctAnswer: 1, explanation: "Write-blockers protect data integrity by preventing writes to evidence." },
+  { question: "Mini-WinFE allows:", options: ["Read-write access", "Read-only access", "Deleting files", "Formatting disks"], correctAnswer: 1, explanation: "Mini-WinFE mounts drives as read-only by default." },
+  { question: "HAL stands for:", options: ["Hardware Access Layer", "Hardware Abstraction Layer", "High Access Layer", "Host Access Layer"], correctAnswer: 1, explanation: "HAL stands for Hardware Abstraction Layer." },
+  { question: "Kernel is:", options: ["App", "OS core", "File", "Driver"], correctAnswer: 1, explanation: "The kernel is the core of the operating system." },
+  { question: "User mode runs:", options: ["OS", "Applications", "BIOS", "Drivers"], correctAnswer: 1, explanation: "Applications run in User Mode." },
+  { question: "Kernel mode runs:", options: ["Apps", "OS code", "Files", "Users"], correctAnswer: 1, explanation: "OS code and drivers run in Kernel Mode." },
+  { question: "FAT file system:", options: ["Modern", "Limited", "Fast", "Encrypted"], correctAnswer: 1, explanation: "FAT has limitations on partition and file sizes." },
+  { question: "NTFS is:", options: ["Old", "Most used", "Linux only", "Mac only"], correctAnswer: 1, explanation: "NTFS is the most used file system for Windows." },
+  { question: "MFT stores:", options: ["Hardware", "File locations", "Passwords", "BIOS"], correctAnswer: 1, explanation: "The MFT stores file locations and metadata." },
+  { question: "ADS allows:", options: ["File deletion", "Hidden data storage", "Disk format", "Encryption"], correctAnswer: 1, explanation: "ADS allows hidden data storage within a file." },
+  { question: "BIOS starts:", options: ["Apps", "Boot process", "Files", "Internet"], correctAnswer: 1, explanation: "BIOS initiates the boot process (POST then MBR)." },
+  { question: "UEFI uses:", options: ["TXT files", "EFI files", "DOC files", "EXE files"], correctAnswer: 1, explanation: "UEFI loads EFI program files from the ESP." },
+  { question: "What is the role of a digital forensics professional?", options: ["Create malware", "Gather evidence", "Sell software", "Manage servers"], correctAnswer: 1, explanation: "The role of a digital forensics professional is to gather evidence." },
+  { question: "Which is NOT misuse of company resources?", options: ["Personal emails", "Internet surfing", "Work tasks", "Personal tasks"], correctAnswer: 2, explanation: "Completing assigned work tasks is proper use, not misuse." },
+  { question: "Assessing a case includes identifying:", options: ["Food habits", "Nature of case", "Weather", "Salary"], correctAnswer: 1, explanation: "Assessing a case includes identifying the nature of the case." },
+  { question: "Investigation planning starts with:", options: ["Destroying evidence", "Acquiring evidence", "Ignoring data", "Reporting results"], correctAnswer: 1, explanation: "Investigation planning starts with acquiring the evidence." },
+  { question: "Evidence must be stored in:", options: ["Open space", "Secure container", "Desk drawer", "Trash"], correctAnswer: 1, explanation: "Evidence must be stored in a secure container." },
+  { question: "A forensic copy is made to:", options: ["Save space", "Avoid modifying original evidence", "Speed up system", "Delete files"], correctAnswer: 1, explanation: "A forensic copy is made to avoid modifying the original evidence." },
+  { question: "Evidence custody form is used to:", options: ["Track evidence", "Delete files", "Format disks", "Create backups"], correctAnswer: 0, explanation: "The evidence custody form tracks evidence handling." },
+  { question: "Antistatic bags are used for:", options: ["Decoration", "Protecting evidence", "Cooling systems", "Storing paper"], correctAnswer: 1, explanation: "Antistatic bags protect evidence hardware from ESD." },
+  { question: "Evidence tampering is prevented by:", options: ["Writing initials on tape", "Deleting logs", "Formatting disk", "Sharing files"], correctAnswer: 0, explanation: "Writing initials on evidence tape creates a tamper-evident seal." },
+  { question: "Internet abuse investigations require:", options: ["Proxy logs", "Food logs", "Bank logs", "Weather logs"], correctAnswer: 0, explanation: "Internet abuse investigations require proxy server logs." },
+  { question: "What is the primary purpose of the \"Chain of Custody\" form?", options: ["To list the software versions used in the lab.", "To document the route evidence takes from collection to court.", "To provide a receipt of payment for forensic services.", "To detail the suspect's employment history."], correctAnswer: 1, explanation: "Chain of Custody documents the route evidence takes." },
+  { question: "Which of the following is NOT a member of the \"Investigations Triad\"?", options: ["Vulnerability/Threat Assessment", "Network Intrusion Detection and Incident Response", "Digital Investigations", "Data Recovery Services"], correctAnswer: 3, explanation: "Data Recovery Services is not part of the Investigations Triad." },
+  { question: "Which acquisition format is known for having the disadvantage of ignoring minor data read errors on the source drive?", options: ["Proprietary Format", "Advanced Forensics Format (AFF)", "Raw Format", "Encrypted Format"], correctAnswer: 2, explanation: "Raw format may ignore minor data read errors." },
+  { question: "What is the file extension for an AFF metadata file?", options: [".afd", ".aff", ".afm", ".img"], correctAnswer: 2, explanation: "AFF metadata files use the .afm extension." },
+  { question: "In the Windows boot process, what is the specific role of Winresume.exe?", options: ["It loads the operating system kernel.", "It reads the Boot Configuration Database (BCD).", "It reloads the system state when coming out of hibernation.", "It verifies the digital signatures of drivers."], correctAnswer: 2, explanation: "Winresume.exe reloads the system state from hibernation." },
+  { question: "What is the function of Kernel Mode Code Signing (KMCS)?", options: ["To encrypt the contents of the hard drive.", "To ensure that all drivers loaded by Winload.exe are digitally signed.", "To validate the user's login password.", "To create a hash of the Master File Table."], correctAnswer: 1, explanation: "KMCS ensures drivers loaded by Winload.exe are digitally signed." },
+  { question: "Which registry hive contains information about services that start only when a specific user logs on?", options: ["HKEY_LOCAL_MACHINE (HKLM)", "HKEY_USERS (HKU)", "HKEY_CURRENT_USER (HKCU)", "HKEY_CLASSES_ROOT (HKCR)"], correctAnswer: 2, explanation: "HKEY_CURRENT_USER stores settings for the logged-in user." },
+  { question: "What is the recommended Windows tool for safely viewing and changing startup options?", options: ["Regedit.exe", "Taskmgr.exe", "Msconfig.exe", "Cmd.exe"], correctAnswer: 2, explanation: "Msconfig.exe is the safe tool for managing startup options." },
+  { question: "Which of the following best describes a \"service\" in Windows?", options: ["A program that runs in the foreground with a user interface.", "A program that runs in the background to support the OS and applications.", "A hardware component like a USB port.", "A type of computer virus."], correctAnswer: 1, explanation: "A service is a background program supporting the OS/applications." },
+  { question: "Which hashing algorithm is NOT mentioned as a validation technique in the material?", options: ["CRC-32", "MD5", "SHA-1", "AES-256"], correctAnswer: 3, explanation: "AES-256 is an encryption algorithm, not a hashing algorithm." },
+  { question: "What is the first step in the basic investigation plan outlined in the material?", options: ["Prepare the forensics workstation.", "Make a forensic copy of the evidence.", "Acquire the evidence.", "Complete the evidence custody form."], correctAnswer: 2, explanation: "The first step in the investigation plan is to acquire the evidence." },
+  { question: "A single-evidence form differs from a multi-evidence form in that it:", options: ["Is used only for public-sector cases.", "Lists each piece of evidence on a separate page.", "Does not require a signature.", "Is used only for digital evidence, not physical items."], correctAnswer: 1, explanation: "A single-evidence form lists each piece of evidence on a separate page." },
+  { question: "What is a primary drawback of using remote network acquisition tools?", options: ["They are always slower than physical acquisition.", "Firewalls or security tools may be configured to ignore or alert on remote access attempts.", "They cannot copy deleted files.", "They require the suspect computer to be turned off."], correctAnswer: 1, explanation: "Remote acquisition can be detected or blocked by firewalls/security tools." },
+  { question: "Which DOS command is used to change the current directory to the root directory?", options: ["cd ..", "cd /", "cd \\", "dir \\"], correctAnswer: 2, explanation: "`cd \\` changes to the root directory in DOS." },
+  { question: "According to the security recommendations, what is the safest practice regarding user accounts?", options: ["Always log in as Administrator to have full control.", "Give the \"Everyone\" group Full Control to simplify sharing.", "Log in as a Standard User and use Administrator credentials only for specific tasks.", "Disable all passwords for convenience."], correctAnswer: 2, explanation: "Best practice: Log in as Standard User; elevate only when needed." },
+  { question: "What is the relationship between a process and a thread?", options: ["A thread is a program; a process is a part of that program.", "A process is a program; a thread is a part of that process that can be executed.", "They are the same thing.", "Processes run in user mode, threads run in kernel mode."], correctAnswer: 1, explanation: "A process is an executing program; a thread is a unit of execution within it." },
+  { question: "What is a key difference between public-sector and private-sector investigations as described?", options: ["Public-sector uses software; private-sector does not.", "Public-sector involves criminal investigations; private-sector focuses more on policy violations.", "Private-sector requires a chain of custody; public-sector does not.", "Private-sector investigations are always easier."], correctAnswer: 1, explanation: "Public-sector deals with criminal law; private-sector with policy violations." },
+  { question: "Which of the following is NOT an example of employee misuse of company resources?", options: ["Surfing the internet for personal entertainment.", "Sending personal emails from a company account.", "Using a company laptop for a freelance project on the weekend.", "Completing assigned work tasks during business hours."], correctAnswer: 3, explanation: "Completing assigned work tasks is not misuse." },
+  { question: "When using ProDiscover Basic to analyze evidence, what is the correct initial sequence of steps?", options: ["Click \"All Files\" > Add Image File > Create New Case.", "Create New Case > Add Image File > Click \"All Files\".", "Add Image File > Create New Case > Click \"All Files\".", "Click \"All Files\" > Create New Case > Add Image File."], correctAnswer: 1, explanation: "ProDiscover Basic workflow: Create New Case > Add Image File > Click \"All Files\"." },
+  { question: "What is the primary function of the Ntoskrnl.exe file during the Windows boot process?", options: ["It manages the graphical user interface.", "It starts the Windows kernel and sets up the HAL.", "It checks the disk for errors.", "It displays the login screen."], correctAnswer: 1, explanation: "Ntoskrnl.exe starts the Windows kernel and sets up the HAL." },
+  { question: "Which statement accurately describes the difference between static and live acquisitions?", options: ["Static acquisition captures volatile data; live acquisition captures non-volatile data.", "Static acquisition produces the same results when repeated; live acquisition yields different results due to OS changes.", "Static acquisition is performed on running systems; live acquisition is performed on powered-off systems.", "Static acquisition uses write-blockers; live acquisition does not."], correctAnswer: 1, explanation: "Static acquisition yields repeatable results; live acquisition yields dynamic, changing results." },
+  { question: "What is a significant disadvantage of the Raw acquisition format regarding storage?", options: ["It compresses data too aggressively.", "It requires as much storage space as the original disk or data.", "It cannot be read by most forensic tools.", "It does not support segmented files."], correctAnswer: 1, explanation: "Raw format requires as much storage space as the original disk/data." },
+  { question: "Which feature is offered by Proprietary forensic formats but NOT by Raw format?", options: ["Fast data transfers", "Ability to split an image into smaller segmented files", "Ignoring minor data read errors", "Being open-source"], correctAnswer: 1, explanation: "Proprietary formats allow splitting images into segmented files; Raw does not." },
+  { question: "The Advanced Forensics Format (AFF) design goals include all of the following EXCEPT:", options: ["No size restriction for disk-to-image files.", "Internal consistency checks for self-authentication.", "Being a closed-source, proprietary standard for security.", "Simple design with extensibility."], correctAnswer: 2, explanation: "AFF is open-source, not closed-source." },
+  { question: "When is creating a disk-to-disk copy preferred over a disk-to-image file?", options: ["When you need to compress the evidence.", "When a disk-to-image copy is not possible.", "When you need to integrate metadata.", "When the evidence drive is very small."], correctAnswer: 1, explanation: "Disk-to-disk is used when a disk-to-image copy is not possible." },
+  { question: "What is the primary purpose of sparse acquisition?", options: ["To capture the entire physical disk bit-by-bit.", "To collect fragments of unallocated (deleted) data or specific large files like PST/OST.", "To capture only the Master File Table.", "To create a logical backup of the Windows Registry."], correctAnswer: 1, explanation: "Sparse acquisition collects fragments of deleted data or specific large files." },
+  { question: "What problem is associated with Windows acquisition tools regarding the suspect drive?", options: ["They are always slower than Linux tools.", "They cannot acquire data from a disk's Host Protected Area (HPA).", "They cannot create raw format images.", "They require the suspect computer to have an internet connection."], correctAnswer: 1, explanation: "Windows tools cannot acquire data from a disk's Host Protected Area (HPA)." },
+  { question: "What must be done to a target USB drive after booting Mini-WinFE and before running an acquisition program?", options: ["Format it as FAT32.", "Alter it to read-write mode.", "Encrypt it with BitLocker.", "Disconnect it from the system."], correctAnswer: 1, explanation: "After booting Mini-WinFE, the target USB drive must be altered to read-write mode." },
+  { question: "Which of the following is NOT a validation hashing technique mentioned in the material?", options: ["CRC-32", "MD5", "SHA-512", "Blowfish"], correctAnswer: 3, explanation: "Blowfish is an encryption algorithm, not listed as a validation hash." },
+  { question: "Why does the material state that Windows has no built-in hashing algorithm tools for computer forensics?", options: ["Because Windows does not support hashing at all.", "Because built-in tools are not designed to meet legal evidence validation standards (third-party tools are required).", "Because hashing is only available in Linux.", "Because hashing algorithms are proprietary to EnCase."], correctAnswer: 1, explanation: "Windows lacks built-in forensic-grade hashing tools; third-party utilities are required." },
+  { question: "What is the biggest concern when acquiring RAID drives?", options: ["The type of file system used.", "The size (many RAID systems now have terabytes of data).", "The brand of the RAID controller.", "The color of the drive bays."], correctAnswer: 1, explanation: "The size (terabytes of data) is the biggest concern when acquiring RAID drives." },
+  { question: "RAID 0 provides:", options: ["Data redundancy through mirroring.", "Rapid access and increased storage but lacks redundancy.", "Bit-level error checking.", "Data written in blocks with dedicated parity."], correctAnswer: 1, explanation: "RAID 0 provides speed and capacity but lacks redundancy." },
+  { question: "Which RAID level is described as having \"data written to a disk on a bit level\" and having \"better data integrity checking than RAID 0\"?", options: ["RAID 1", "RAID 2", "RAID 3", "RAID 4"], correctAnswer: 1, explanation: "RAID 2 uses bit-level striping with better integrity checking than RAID 0." },
+  { question: "If a RAID system is too large for a static acquisition, what method is recommended?", options: ["Use a hardware write-blocker only.", "Retrieve only the data relevant to the investigation with sparse or logical acquisition.", "Shut down the RAID and ship all drives to the lab.", "Use remote network acquisition exclusively."], correctAnswer: 1, explanation: "For large RAID systems, use sparse or logical acquisition to retrieve only relevant data." },
+  { question: "What is a significant drawback of using remote network acquisition tools?", options: ["They always require physical access to the suspect computer.", "Suspects could install security tools that trigger an alarm upon remote access.", "They cannot copy files larger than 4GB.", "They are illegal in all jurisdictions."], correctAnswer: 1, explanation: "Suspects may install security tools that alert them to remote access attempts." },
+  { question: "In the DOS command table, which command is used to search for text within files?", options: ["dir", "cd", "find", "ren"], correctAnswer: 2, explanation: "The `find` command searches for text within files." },
+  { question: "The DOS command `cd ..` performs what action?", options: ["Changes the directory to the root directory.", "Changes the directory to the directory above the current directory.", "Creates a new directory.", "Copies files to another location."], correctAnswer: 1, explanation: "`cd ..` changes to the parent directory (one level up)." },
+  { question: "Which statement about 64-bit Windows architecture is correct?", options: ["64-bit Windows cannot run 32-bit programs.", "64-bit Windows is backward-compatible with 32-bit programs.", "64-bit programs can run on older 32-bit hardware.", "64-bit Windows uses a 32-bit address space."], correctAnswer: 1, explanation: "64-bit Windows is backward-compatible with 32-bit programs." },
+  { question: "What is the definition of an operating system vulnerability according to the material?", options: ["A feature that improves system performance.", "A weakness that an attacker can exploit to reduce the viability of a computer's information.", "A type of antivirus software.", "A hardware malfunction."], correctAnswer: 1, explanation: "A vulnerability is a weakness that an attacker can exploit." },
+  { question: "According to Windows OS security recommendations, what is the danger of giving the \"Everyone\" group Full Control permission?", options: ["It slows down file access speeds.", "It allows all people to access all files, creating a significant security risk.", "It encrypts all files by default.", "It prevents the Administrator from accessing files."], correctAnswer: 1, explanation: "\"Everyone\" Full Control allows universal access, a major security risk." },
+  { question: "What is the recommended security practice regarding the Administrator account?", options: ["Always log in as Administrator for daily tasks.", "Use a weak password for the Administrator account so it's easy to remember.", "Log in as a Standard User and only use the Administrator password for specific tasks.", "Disable the Administrator account completely."], correctAnswer: 2, explanation: "Log in as Standard User; use Administrator credentials only for specific tasks." },
+  { question: "The Hardware Abstraction Layer (HAL) handles communication between which two components?", options: ["The user and the application.", "The hardware and the kernel.", "The network and the firewall.", "The file system and the registry."], correctAnswer: 1, explanation: "HAL handles communication between hardware and the kernel." },
+  { question: "What is a critical characteristic of code running in Kernel Mode?", options: ["It runs in a restricted address space separate from the OS.", "All code in Kernel Mode shares the same address space.", "It cannot access hardware directly.", "Crashes in Kernel Mode only affect the specific application."], correctAnswer: 1, explanation: "All Kernel Mode code shares the same address space." },
+  { question: "Which file system is described as \"simple\" and \"supported by many different operating systems\" but having \"limitations to the number of partitions, partition sizes, and file sizes\"?", options: ["NTFS", "HFS+", "EXT", "FAT"], correctAnswer: 3, explanation: "FAT is simple but has limitations on partition and file sizes." },
+  { question: "What is the native capability of Mac OS X regarding NTFS partitions?", options: ["Full read and write support natively.", "Can only read NTFS; write requires special drivers.", "Cannot read or write NTFS at all.", "Can format NTFS drives."], correctAnswer: 1, explanation: "Mac OS X can read NTFS natively but requires special drivers to write." },
+  { question: "What is the first 16 sectors of an NTFS drive called, and what does it contain?", options: ["Master File Table; file locations.", "Partition Boot Sector; location of the MFT.", "File Area; user data.", "System Files; hidden volume information."], correctAnswer: 1, explanation: "The Partition Boot Sector (first 16 sectors) contains the location of the MFT." },
+  { question: "In NTFS, where is the data of a file stored by default?", options: ["In the Partition Boot Sector.", "In the attribute $DATA, known as a data stream.", "In the registry hive.", "In the Alternate Data Stream (ADS)."], correctAnswer: 1, explanation: "File data is stored in the `$DATA` attribute stream." },
+  { question: "How can an attacker misuse Alternate Data Streams (ADS)?", options: ["To permanently delete files.", "To store malicious code within an ADS that can be called from a different file.", "To encrypt the Master File Table.", "To increase the file size limit."], correctAnswer: 1, explanation: "Attackers can hide malicious code in an ADS." },
+  { question: "During the BIOS boot process, what happens after the POST (Power-On Self Test) ends?", options: ["The operating system loads the desktop.", "The BIOS looks for the Master Boot Record (MBR).", "The system enters hibernation.", "The EFI System Partition is mounted."], correctAnswer: 1, explanation: "After POST, BIOS looks for the Master Boot Record (MBR)." },
+  { question: "Where are EFI program files stored for a UEFI firmware boot?", options: ["In the Master Boot Record (MBR).", "In a special disk partition known as the EFI System Partition (ESP).", "In the C:\\Windows\\System32 folder.", "In the hidden hiberfil.sys file."], correctAnswer: 1, explanation: "UEFI loads EFI program files from the EFI System Partition (ESP)." },
+  { question: "Which file reads the Boot Configuration Database (BCD) during Windows startup?", options: ["Winload.exe", "Ntoskrnl.exe", "Bootmgr.exe", "Winresume.exe"], correctAnswer: 2, explanation: "Bootmgr.exe reads the Boot Configuration Database (BCD)." },
+  { question: "What is the function of Winload.exe during a cold start?", options: ["It resumes the system from hibernation.", "It loads the operating system kernel and drivers.", "It initializes the BIOS.", "It displays the boot menu."], correctAnswer: 1, explanation: "Winload.exe loads the OS kernel and drivers during a cold start." },
+  { question: "Which registry hive holds system-related information and services that start with each boot?", options: ["HKEY_CURRENT_USER (HKCU)", "HKEY_CLASSES_ROOT (HKCR)", "HKEY_LOCAL_MACHINE (HKLM)", "HKEY_CURRENT_CONFIG (HKCC)"], correctAnswer: 2, explanation: "HKLM holds system-related information and boot-time services." },
+  { question: "Which registry entry types are used to automatically start applications and services?", options: ["Run, RunOnce, RunServices, RunServicesOnce, Userinit", "Dir, Copy, Del, Find", "Boot, POST, MBR, UEFI", "Data, $DATA, ADS"], correctAnswer: 0, explanation: "Run, RunOnce, RunServices, RunServicesOnce, and Userinit are startup entry types." },
+  { question: "What is the primary difference between a process and a service in Windows?", options: ["A process is a background program; a service is a foreground application.", "A process is any executing program; a service is a specific type of process that runs in the background to support the OS.", "A process runs in Kernel Mode; a service runs in User Mode.", "They are identical terms."], correctAnswer: 1, explanation: "A service is a background process that supports the OS; a process is any executing program." },
+  { question: "What is the highest level of organization in the Windows Registry hierarchy?", options: ["Key", "Subkey", "Value", "Hive"], correctAnswer: 3, explanation: "The highest level in the registry is a Hive." },
+  { question: "Which registry hive holds information about Object Linking and Embedding (OLE) registrations?", options: ["HKEY_CURRENT_USER (HKCU)", "HKEY_USERS (HKU)", "HKEY_CLASSES_ROOT (HKCR)", "HKEY_CURRENT_CONFIG (HKCC)"], correctAnswer: 2, explanation: "HKCR holds OLE registration information." },
+  { question: "What is the purpose of the \"Evidence Custody Form\" also being called a \"Chain-of-Evidence Form\"?", options: ["It lists the price of the forensic tools used.", "It documents what has been done with the original evidence and its forensic copies.", "It provides a summary of the suspect's internet history.", "It is a receipt for the suspect's computer."], correctAnswer: 1, explanation: "The form documents actions taken with original evidence and forensic copies." },
+  { question: "In the context of digital forensics, what is a \"Bit-Stream Image\"?", options: ["A backup of only the user's documents folder.", "A file containing the bit-stream copy of all data on a disk or partition.", "A photograph of the computer screen.", "A log file generated by Windows."], correctAnswer: 1, explanation: "A Bit-Stream Image is a file containing a bit-by-bit copy of all data on a disk/partition." },
+  { question: "Why is a standard backup (e.g., Windows Backup) insufficient for forensic analysis?", options: ["It takes too long to complete.", "It only copies known files and cannot copy deleted files or file fragments.", "It requires an internet connection.", "It automatically encrypts all data."], correctAnswer: 1, explanation: "Standard backups only copy known files; they miss deleted files and file fragments." },
+  { question: "What is the first rule of computer forensics?", options: ["Work as quickly as possible.", "Preserve the original evidence.", "Always use open-source tools.", "Format the suspect drive before imaging."], correctAnswer: 1, explanation: "The first rule of computer forensics is to preserve the original evidence." },
+  { question: "Which tool is specifically mentioned in the material for retrieving deleted files?", options: ["Microsoft Word", "ProDiscover Basic", "Windows Defender", "Task Manager"], correctAnswer: 1, explanation: "ProDiscover Basic is mentioned as a tool for retrieving deleted files." },
+  { question: "What is the final step in completing a digital forensics case?", options: ["Acquiring a new hard drive.", "Producing a final report stating what you did and what you found.", "Deleting the forensic image.", "Installing more RAM in the workstation."], correctAnswer: 1, explanation: "A final report stating methods and findings is required to complete the case." },
+  { question: "What is the primary goal of the \"Vulnerability/Threat Assessment\" component of the investigations triad?", options: ["To detect attacks using automated tools.", "To manage investigations and conduct forensic analysis.", "To test and verify the integrity of standalone workstations and network servers.", "To monitor network firewall logs."], correctAnswer: 2, explanation: "Vulnerability/Threat Assessment tests and verifies the integrity of workstations and servers." },
+  { question: "Which of the following is a recommended step when conducting an Internet abuse investigation?", options: ["Compare data recovered from forensic analysis to the proxy server log.", "Delete the suspect's browser history immediately.", "Only analyze the computer's RAM.", "Disable the network firewall."], correctAnswer: 0, explanation: "Compare forensic analysis data with proxy server logs." },
+  { question: "What is a characteristic of a \"Computer Forensics Workstation\"?", options: ["A standard office PC with no modifications.", "A specially configured PC loaded with additional bays and forensics software.", "A laptop used exclusively for email.", "A server running only Linux."], correctAnswer: 1, explanation: "A forensic workstation is specially configured with extra bays and forensic software." },
+  { question: "What type of bags are recommended for collecting computer evidence to prevent electrostatic discharge?", options: ["Plastic grocery bags", "Paper envelopes", "Antistatic bags", "Metal briefcases"], correctAnswer: 2, explanation: "Antistatic bags prevent electrostatic discharge damage." },
+  { question: "Which of the following is NOT a recommended step in the basic investigation plan?", options: ["Transport the evidence to a computer forensics lab.", "Secure evidence in an approved secure container.", "Process the original evidence directly without making a copy.", "Prepare your forensics workstation."], correctAnswer: 2, explanation: "You must never process the original evidence; always work on a forensic copy." },
+  { question: "What is the function of the Bootmgr.exe file in Windows?", options: ["It is the Windows kernel.", "It reads the Boot Configuration Database (BCD) after a valid Windows installation is located.", "It performs the Power-On Self Test.", "It manages user passwords."], correctAnswer: 1, explanation: "Bootmgr.exe reads the BCD to determine boot options." },
+  { question: "What is the depth limit of a registry key path (levels deep)?", options: ["10", "256", "512", "1024"], correctAnswer: 2, explanation: "A registry key can be up to 512 levels deep." }
+];
+
+// ══════════════════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════════════════
+const STORAGE_KEY = 'dfq_state_v1';
+let state = {
+  current: 0,
+  answers: {},   // { index: chosenOptionIndex }
+  started: false,
+  finished: false
+};
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+function loadState() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (s && typeof s.current === 'number') { state = s; return true; }
+  } catch(e) {}
+  return false;
+}
+
+// ══════════════════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', () => {
+  const had = loadState();
+  if (had && state.started && !state.finished) {
+    document.getElementById('resume-notice').style.display = 'block';
+  }
+  if (had && state.finished) {
+    showEndScreen();
+  } else if (had && state.started) {
+    document.getElementById('start-screen').classList.add('hidden');
+    document.getElementById('quiz-screen').classList.remove('hidden');
+    renderQuestion();
+  }
+  document.getElementById('q-total').textContent = questions.length;
+});
+
+// ══════════════════════════════════════════════════════════
+//  SCREENS
+// ══════════════════════════════════════════════════════════
+function startQuiz() {
+  if (!state.started) {
+    state = { current: 0, answers: {}, started: true, finished: false };
+    saveState();
+  }
+  document.getElementById('start-screen').classList.add('hidden');
+  document.getElementById('quiz-screen').classList.remove('hidden');
+  renderQuestion();
+}
+
+function restartQuiz() {
+  state = { current: 0, answers: {}, started: true, finished: false };
+  saveState();
+  document.getElementById('end-screen').classList.add('hidden');
+  document.getElementById('quiz-screen').classList.remove('hidden');
+  renderQuestion();
+}
+
+function reviewQuiz() {
+  state.finished = false;
+  state.current = 0;
+  saveState();
+  document.getElementById('end-screen').classList.add('hidden');
+  document.getElementById('quiz-screen').classList.remove('hidden');
+  renderQuestion();
+}
+
+// ══════════════════════════════════════════════════════════
+//  RENDER
+// ══════════════════════════════════════════════════════════
+const LABELS = ['A', 'B', 'C', 'D'];
+
+function renderQuestion() {
+  const i = state.current;
+  const q = questions[i];
+  const answered = state.answers.hasOwnProperty(i);
+  const chosen = state.answers[i];
+  const correct = q.correctAnswer;
+
+  // Update meta
+  document.getElementById('q-current').textContent = i + 1;
+  document.getElementById('q-num-label').textContent = `Q ${String(i + 1).padStart(2, '0')}`;
+  document.getElementById('q-text').textContent = q.question;
+
+  // Progress
+  const pct = ((i + 1) / questions.length) * 100;
+  document.getElementById('progress-fill').style.width = pct + '%';
+
+  // Live score
+  let score = 0;
+  for (const [idx, val] of Object.entries(state.answers)) {
+    if (val === questions[idx].correctAnswer) score++;
+  }
+  document.getElementById('live-score').textContent = score;
+
+  // Options
+  const list = document.getElementById('options-list');
+  list.innerHTML = '';
+  q.options.forEach((opt, oi) => {
+    const div = document.createElement('div');
+    div.className = 'option';
+    if (answered) {
+      div.classList.add('disabled');
+      if (oi === correct) div.classList.add('correct');
+      else if (oi === chosen) div.classList.add('wrong');
+    }
+
+    // Icon SVG
+    let iconHTML = '';
+    if (answered && oi === correct) {
+      iconHTML = `<svg class="opt-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+    } else if (answered && oi === chosen) {
+      iconHTML = `<svg class="opt-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
+    }
+
+    div.innerHTML = `<div class="opt-label">${LABELS[oi]}</div><div class="opt-text">${opt}</div>${iconHTML}`;
+
+    if (!answered) {
+      div.addEventListener('click', () => selectAnswer(i, oi));
+    }
+    list.appendChild(div);
+  });
+
+  // Explanation
+  const expBox = document.getElementById('explanation-box');
+  const expHeader = document.getElementById('exp-header');
+  const expText = document.getElementById('exp-text');
+  if (answered) {
+    const wasCorrect = chosen === correct;
+    expBox.style.display = 'block';
+    expBox.className = 'explanation ' + (wasCorrect ? 'correct-exp' : 'wrong-exp');
+    expHeader.innerHTML = wasCorrect
+      ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Correct`
+      : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> Incorrect`;
+    expText.textContent = q.explanation;
+  } else {
+    expBox.style.display = 'none';
+  }
+
+  // Buttons
+  document.getElementById('btn-prev').disabled = (i === 0);
+  const isLast = i === questions.length - 1;
+  const btnNext = document.getElementById('btn-next');
+  if (isLast && answered) {
+    btnNext.textContent = 'Finish ✓';
+    btnNext.onclick = () => finishQuiz();
+  } else {
+    btnNext.innerHTML = 'Next →';
+    btnNext.onclick = () => navigate(1);
+  }
+  btnNext.disabled = (!answered && !isLast) ? false : false; // always enabled for prev/next nav
+}
+
+function selectAnswer(qIndex, optIndex) {
+  if (state.answers.hasOwnProperty(qIndex)) return;
+  state.answers[qIndex] = optIndex;
+  saveState();
+  renderQuestion();
+}
+
+function navigate(dir) {
+  const next = state.current + dir;
+  if (next < 0 || next >= questions.length) return;
+  state.current = next;
+  saveState();
+  renderQuestion();
+}
+
+function finishQuiz() {
+  state.finished = true;
+  saveState();
+  showEndScreen();
+}
+
+function showEndScreen() {
+  document.getElementById('quiz-screen').classList.add('hidden');
+  document.getElementById('start-screen').classList.add('hidden');
+  document.getElementById('end-screen').classList.remove('hidden');
+
+  let correct = 0;
+  const total = questions.length;
+  for (const [idx, val] of Object.entries(state.answers)) {
+    if (val === questions[idx].correctAnswer) correct++;
+  }
+  const wrong = Object.keys(state.answers).length - correct;
+  const pct = Math.round((correct / total) * 100);
+
+  document.getElementById('end-circle').style.setProperty('--pct', pct);
+  document.getElementById('end-pct').textContent = pct + '%';
+  document.getElementById('rc-total').textContent = total;
+  document.getElementById('rc-correct').textContent = correct;
+  document.getElementById('rc-wrong').textContent = wrong;
+
+  let title = 'Quiz Complete!';
+  let sub = '';
+  if (pct >= 90) { title = '🏆 Outstanding!'; sub = 'Exceptional mastery of digital forensics concepts.'; }
+  else if (pct >= 75) { title = '🎯 Great Work!'; sub = 'Strong understanding with just a few gaps to fill.'; }
+  else if (pct >= 60) { title = '📘 Keep Studying'; sub = 'Good foundation — review the missed topics.'; }
+  else { title = '🔁 Keep Practicing'; sub = 'Review the material and try again — you\'ll improve!'; }
+
+  document.getElementById('end-title').textContent = title;
+  document.getElementById('end-sub').textContent = sub + ` You answered ${correct} of ${total} questions correctly.`;
+}
+</script>
+</body>
+</html>
